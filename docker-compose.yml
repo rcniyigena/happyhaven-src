@@ -1,0 +1,14 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        # Where photos, PDFs and the welcome video are served from.
+        # Change to your own S3/CloudFront URL after copying the files there.
+        VITE_ASSET_ORIGIN: https://happyhaven.lovable.app
+    ports:
+      - "8080:8080"
+    environment:
+      # Needed for the AI assistant only. Without it the chat shows a "call us" note.
+      LOVABLE_API_KEY: ${LOVABLE_API_KEY:-}
+    restart: unless-stopped

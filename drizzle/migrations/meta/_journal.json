@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792594433915,
+      "tag": "0000_create_newsletter_subscribers",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793452596647,
+      "tag": "0001_restrict_newsletter_subscriber_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796983475534,
+      "tag": "0002_editable_site_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796983533853,
+      "tag": "0003_editable_site_content_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796983689121,
+      "tag": "0004_tighten_site_content_and_media_reads",
+      "breakpoints": true
+    }
+  ]
+}
