@@ -30,7 +30,7 @@ export function FaqChat() {
     setInput("");
     setBusy(true);
     try {
-      const answer = await askFaq({ data: { messages: next } });
+      const answer = await askFaq({ data: { messages: next.slice(-12) } });
       setMessages([...next, { role: "assistant", content: answer }]);
     } catch {
       setMessages([
@@ -115,6 +115,7 @@ export function FaqChat() {
             </label>
             <input
               id="faq-input"
+              maxLength={2000}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type your question…"

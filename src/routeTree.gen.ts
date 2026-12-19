@@ -18,6 +18,7 @@ import { Route as OurProgramsRouteImport } from './routes/ourPrograms'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as MediaSplatRouteImport } from './routes/media.$'
+import { Route as ApiPublicFaqRouteImport } from './routes/api/public/faq'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +64,11 @@ const MediaSplatRoute = MediaSplatRouteImport.update({
   path: '/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFaqRoute = ApiPublicFaqRouteImport.update({
+  id: '/api/public/faq',
+  path: '/api/public/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/media/$': typeof MediaSplatRoute
+  '/api/public/faq': typeof ApiPublicFaqRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/media/$': typeof MediaSplatRoute
+  '/api/public/faq': typeof ApiPublicFaqRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/media/$': typeof MediaSplatRoute
+  '/api/public/faq': typeof ApiPublicFaqRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/media/$'
+    | '/api/public/faq'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/media/$'
+    | '/api/public/faq'
   id:
     | '__root__'
     | '/'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/admin'
     | '/media/$'
+    | '/api/public/faq'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -139,6 +151,7 @@ export interface RootRouteChildren {
   OurProgramsRoute: typeof OurProgramsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   MediaSplatRoute: typeof MediaSplatRoute
+  ApiPublicFaqRoute: typeof ApiPublicFaqRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -206,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/faq': {
+      id: '/api/public/faq'
+      path: '/api/public/faq'
+      fullPath: '/api/public/faq'
+      preLoaderRoute: typeof ApiPublicFaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -229,6 +249,7 @@ const rootRouteChildren: RootRouteChildren = {
   OurProgramsRoute: OurProgramsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   MediaSplatRoute: MediaSplatRoute,
+  ApiPublicFaqRoute: ApiPublicFaqRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

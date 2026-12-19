@@ -1,167 +1,101 @@
-# Hosting Happy Haven on AWS
+# Happy Haven on AWS Lightsail
 
-The site is a Node server (pages, welcome video, newsletter sign-up, AI assistant), so it
-needs an AWS service that runs a container. This folder's `Dockerfile` builds it.
+The website is already reachable at the Lightsail public IP. Keep the existing domain unchanged until the checks below pass.
 
-## What you need before starting
+## What stays on Lovable Cloud
 
-1. **An AWS account** — https://portal.aws.amazon.com/bih/signup (email, phone, card for
-   identity verification; the Free Tier covers a small site for 12 months).
-2. **AWS CLI v2** on your computer — https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
-3. **Docker Desktop** — https://docs.docker.com/desktop/
-4. **An access key** for pushing the image: AWS Console → search *IAM* → *Users* → your user
-   → *Security credentials* → *Create access key* (use "Third-party service"), then
-   `aws configure` and paste the key and secret.
+AWS runs the website server. Lovable Cloud still stores staff accounts, page text, services, gallery, Herald and newsletter subscribers. The website reads only public content using its publishable settings; staff writes still require their accounts and editor permissions. No private database key needs to be copied to AWS.
 
-## Recommended: App Runner (runs the container for you, no server to patch)
+The AI assistant uses a signed connection to the same site's published FAQ service. It accepts only Happy Haven conversation messages, loads the latest saved website content, and uses a fixed model and instructions. Do not try to export LOVABLE_API_KEY: it is managed by Lovable. AI usage continues to bill this workspace, and the published Lovable site must stay online.
 
-```bash
-# 1. Build the image for the right chip type
-docker build --platform linux/amd64 -t happyhaven .
+Existing media and staff uploads can load from https://happyhaven.lovable.app. Welcome emails still need sender-domain setup; changing hosting does not enable them.
 
-# 2. Create the repository (do this once)
-aws ecr create-repository --repository-name happyhaven --region us-east-1
+## 1. Publish the updated Lovable site
 
-# 3. Push the image
-export AWS_REGION=us-east-1
-aws ecr get-login-password | docker login --username AWS \
-  --password-stdin "$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
-docker tag happyhaven "$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com/happyhaven:latest"
-docker push "$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com/happyhaven:latest"
+Publish the current version before changing AWS. This makes the new `/api/public/faq` and media handling available. `FAQ_PROXY_SECRET` is already saved in Lovable's Project Settings → Secrets. AWS must use the identical value you saved through the secure form. Do not paste it into chat or commit it to GitHub. If you did not keep it, replace it securely in Project Settings → Secrets, keep your new value privately, and publish again.
 
-# 4. Start the service (first run; App Runner then serves it 24/7)
-aws apprunner create-service --region us-east-1 \
-  --service-name happyhaven \
-  --source-configuration "{
-    \"AuthenticationConfiguration\": {\"AccessRoleArn\": \"arn:aws:iam::$(aws sts get-caller-identity --query Account --output text):role/apprunner-ecr-access-role\"},
-    \"ImageRepository\": {
-      \"ImageRepositoryType\": \"ECR\",
-      \"ImageIdentifier\": \"$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com/happyhaven:latest\",
-      \"ImageConfiguration\": {
-        \"PortConfiguration\": {\"FixedPort\": 8080},
-        \"RuntimeEnvironmentVariables\": {\"LOVABLE_API_KEY\": \"<paste your key>\"}
-      }
-    }
-  }"
-```
+## 2. Update the code on Lightsail
 
-If step 4 says the role is missing: AWS Console → *App Runner* → *Create service* → choose
-your ECR image → the console offers to create that role for you; do that once, then re-run
-step 4 (or just finish in the console).
-
-App Runner gives you a URL like `https://d-xxxx.apprunner-us-east-1.awsapprunner.com`.
-Every time you change the site: repeat steps 1 and 3, then
-`aws apprunner start-deployment --service-arn <arn>` (or press *Create new deployment* in the console).
-
-### Other AWS options
-- **ECS Fargate** — same image, more control, more setup. Use it if you expect real traffic.
-- **S3 + CloudFront (static only)** — about $1/month, but the AI assistant falls back to a
-  "call us" note because there is no server. Only choose this if you don't want the assistant.
-
-## Cheapest full site: Lightsail (~$5–10/month)
-
-The assistant **does** work here — Lightsail runs the exact same image as App Runner, so the
-chat answers as long as `LOVABLE_API_KEY` is set on the server. You just look after the
-server yourself (occasional updates) instead of AWS doing it.
-
-1. **Create the server**: Lightsail console → *Create instance* → region near Maine (us-east-1),
-   *Linux/Unix* → *OS Only* → **Ubuntu 24.04**. Pick the **$10** plan if you want to build the
-   site on the server (the build needs about 2 GB of memory); the **$5** plan is fine if you
-   build at home and upload the finished image (step 4b).
-2. **Open the web port**: on the instance → *Networking* → *Firewall* → *Add rule* →
-   **HTTP (80)**, and add **Custom TCP 8080** if you want to test before switching.
-3. **Sign in**: on the instance → *Connect using SSH* (the browser terminal), then install Docker:
-   ```bash
-   curl -fsSL https://get.docker.com | sudo sh
-   sudo usermod -aG docker $USER   # then close and reopen the terminal
-   ```
-4. **Get the site onto the server** — pick one:
-   - **4a. Build there**: `git clone https://github.com/<you>/<repo>.git && cd <repo>`
-     then `docker build -t happyhaven .`
-   - **4b. Build at home, upload the finished image** (for the $5 plan):
-     ```bash
-     docker save happyhaven -o happyhaven.tar          # on your computer
-     scp happyhaven.tar bitnami@<your-lightsail-ip>:   # upload it
-     ssh bitnami@<your-lightsail-ip>
-     docker load -i happyhaven.tar                     # on the server
-     ```
-5. **Run it**, with the assistant's key:
-   ```bash
-   docker run -d --restart unless-stopped -p 80:8080 \
-     -e LOVABLE_API_KEY=<paste your key> happyhaven
-   ```
-   Open `http://<your-lightsail-ip>/` — the welcome video, the newsletter and the assistant
-   should all work.
-6. **Your domain**: Lightsail → *Networking* → attach a **static IP** so the address never
-   changes, then in Route 53 point `happyhaven.info` and `www` at that IP. HTTPS needs a
-   certificate — the easy way is to put CloudFront in front and use an ACM certificate, or
-   install certbot on the server.
-7. **Updating the site later**: rebuild the image, upload it, then
-   `docker rm -f happyhaven && docker run ...` again.
-
-I could not run these steps here (no AWS access from this sandbox), so expect to adjust small
-details — tell me where you get stuck and I'll walk you through it.
-
-## Environment variables
-
-| Name | Needed for | Where |
-| --- | --- | --- |
-| `LOVABLE_API_KEY` | the AI assistant answering questions | runtime (App Runner env var / secret) |
-| `PORT` | which port the server listens on | already set to 8080 in the image |
-| `VITE_ASSET_ORIGIN` | where photos, PDFs and the video load from | build time (`--build-arg`) |
-
-Without `LOVABLE_API_KEY` everything else still works — the chat just tells visitors to call.
-
-## Photos, PDFs and the welcome video
-
-They are stored on Lovable's media service, and the image is built with
-`VITE_ASSET_ORIGIN=https://happyhaven.lovable.app` so the AWS site loads them from there.
-That means the AWS site depends on that address staying live.
-
-To be fully independent, copy the files to S3 and point the build at it:
+Use the instance's Connect using SSH terminal. In your existing website folder:
 
 ```bash
-aws s3 mb s3://happyhaven-media --region us-east-1
-# download each file once, then upload with the same path structure
-aws s3 sync ./media s3://happyhaven-media/__l5e/assets-v1
-aws s3 website s3://happyhaven-media --index-document index.html
-# then build with:  --build-arg VITE_ASSET_ORIGIN=https://<your-s3-website-url>
+cd ~/happyhaven-src
+git pull --ff-only
+sudo docker build -t happyhaven:updated .
 ```
 
-## Your domain
+Your GitHub repository must contain these latest changes before pulling. If the pull reports local changes or diverged history, stop and inspect that message rather than force-overwriting files. The build finishes before replacing the running website, so a failed build leaves the old container running.
 
-In Route 53 (or wherever `happyhaven.info` is managed) point the site at the AWS URL:
-- Create an **A** record for `happyhaven.info` and a **CNAME** for `www` to your App Runner
-  domain, then add the domain in the App Runner console under *Custom domains* and verify the
-  TXT record it shows. HTTPS is set up automatically.
-- Until you do this, `happyhaven.info` keeps serving the old WordPress site.
+## 3. Save the connection privately on Lightsail
 
-## Checking it works
+Paste this block into the SSH terminal. At the prompt, enter the same FAQ shared secret you saved in Lovable; characters are hidden. This writes outside the source folder and does not put the secret into shell history.
 
 ```bash
-curl -I https://<your-apprunner-url>/          # expect 200
-curl -s https://<your-apprunner-url>/ | grep -c "134 Main St"   # expect 1 or more
+umask 077
+read -r -s -p 'Enter the saved FAQ shared secret: ' FAQ_SECRET
+printf '\n'
+if [ -n "$FAQ_SECRET" ]; then
+  printf '%s\n' \
+    'FAQ_PROXY_URL=https://happyhaven.lovable.app/api/public/faq' \
+    "FAQ_PROXY_SECRET=$FAQ_SECRET" \
+    'SITE_MEDIA_ORIGIN=https://happyhaven.lovable.app' \
+    > "$HOME/happyhaven-runtime.env"
+else
+  printf 'No secret entered; the environment file was not changed.\n'
+fi
+unset FAQ_SECRET
 ```
 
-Then open the URL in a browser: the welcome video should appear on the first visit, the
-newsletter sign-up should save, and the chat assistant should answer.
+Do not print or share that environment file. It should have permissions 600.
 
-## Cost, roughly
+## 4. Replace the running container
 
-A small site like this on App Runner is usually **$5–15/month** (it bills while running),
-plus S3/CloudFront if you host the media yourself. Lightsail is about **$3.50/month**.
-AWS bills monthly by credit card — set a **billing alert** in the Billing console the first day.
+After a successful build and saving the environment file:
 
-## What was checked
+```bash
+sudo docker rm -f happyhaven
+sudo docker run -d --name happyhaven --restart unless-stopped \
+  -p 80:8080 --env-file "$HOME/happyhaven-runtime.env" happyhaven:updated
+sudo docker ps --filter name=happyhaven
+```
 
-The site was built with this exact Docker recipe's steps (`NITRO_PRESET=node_server`, then
-`node .output/server/index.mjs`) and driven in a real browser:
+Open `http://56.228.19.114/` (the public IPv4 address you provided). Confirm it is attached as a static IP before using it for DNS. Use the public IP, not a private address beginning `172.26`. HTTP (80) must be allowed in the Lightsail firewall. This replacement briefly interrupts the website.
 
-- all four pages return 200 with the full stylesheet and no layout overflow
-- the welcome video plays (WebM), and the assistant answered a question using `LOVABLE_API_KEY`
-- every photo, PDF and video address resolves
+## 5. Verify before changing your domain
 
-Not checked here: the newsletter save. This sandbox cannot reach the database host at all, so
-the sign-up could not be submitted — it needs the deployed server to be able to reach
-`*.supabase.co` on port 443, which any normal AWS setup allows. Confirm it once on AWS by
-subscribing with your own address and checking the subscriber list.
+- Open Home, Our Programs, Gallery and Our Herald; check styling, photos and PDFs.
+- Ask the assistant “What are your office hours?” It should answer, not show the fallback apology.
+- Sign in at https://happyhaven.lovable.app/admin with your staff account. Change a small detail, then refresh AWS and ask the assistant about it. Restore the detail afterward if it was only a test.
+- Upload a gallery photo and check it opens on AWS. Private storage remains private; files are delivered through the website's media link.
+- Staff sign-in directly on AWS should be checked after HTTPS is configured. Do not enter staff credentials through plain HTTP. Any confirmation/reset redirect URLs needed for the final domain must be added in Lovable Cloud authentication settings.
+- Newsletter consent/sign-up and welcome email delivery are separate checks. Do not assume welcome emails send until the sender setup is finished.
+
+For server problems, inspect locally:
+
+```bash
+sudo docker logs --tail 80 happyhaven
+```
+
+Review logs for private information before sharing them. A 401 assistant connection usually means the two shared secrets differ, or the new Lovable version has not been published.
+
+## 6. Domain and HTTPS — only after verification
+
+First open the Lightsail instance's Networking tab. A blue pushpin beside its public IP indicates it is static. If there is no pushpin, use Lightsail's main Networking page → Create static IP, choose the same region, select your instance and create/attach it. This may give you a different public IP: use the new address for testing and DNS. [AWS instructions](https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-create-static-ip.html)
+
+At the provider managing DNS for happyhaven.info, point the website's root A record to the attached static address, and point www to the root hostname (or use an A record to the same static address). Preserve email MX and email-related TXT records. Do not assume the DNS provider is Route 53.
+
+Configure HTTPS with a reverse proxy and certificate before staff use the AWS portal. Keep HTTP 80 for redirects/certificate verification and allow HTTPS 443. This still needs the actual static public IP and the DNS provider's current records; no DNS changes have been made by this project.
+
+## Other hosting options
+
+The same Docker image can run in App Runner/ECS. Configure FAQ_PROXY_URL, FAQ_PROXY_SECRET and SITE_MEDIA_ORIGIN as runtime settings there, not LOVABLE_API_KEY. A static S3 upload does not run this server and is not equivalent to the full dynamic website.
+
+## Credits and costs
+
+Check AWS Billing for your account's credit balance, expiry and the selected Lightsail bundle price. AWS credits do not pay this workspace's Lovable Cloud or AI usage. Keeping AWS online does not remove its dependency on Lovable Cloud in this setup.
+
+## Verification status
+
+The preview assistant answered the office-hours question successfully in a browser, and an unsigned FAQ request returned 401. Five regression tests passed, covering caller verification, rejection of caller-supplied model/system settings, fresh staff context on each question, a signed FAQ response and public content loading without a private key. The content tests use simulated rows, not a real staff dashboard save.
+
+The Cloud public-content function exists and grants anonymous execution only for its page-text result. The latest project typecheck passed. This environment could not reach 56.228.19.114 by HTTP and cannot access your Lightsail terminal or DNS account; that does not establish a problem with your server. AWS deployment, real dashboard saves and uploaded-file delivery still need checking after you update the container.

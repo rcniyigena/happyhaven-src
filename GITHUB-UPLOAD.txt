@@ -1,0 +1,25 @@
+Happy Haven — GitHub source package — December 19, 2026
+
+This is the full source project for the Node/Docker website, not a static cPanel upload and not a GitHub Pages build.
+
+1. Extract the ZIP into a separate folder.
+2. Copy its contents into your existing local GitHub checkout, for example C:\xampp\htdocs\happyhaven. Keep your existing .git folder. Do not copy node_modules, old build output, or any private runtime environment file.
+3. From that checkout, review changes and push:
+   git status
+   git add .
+   git commit -m "Update Happy Haven website and Lightsail connection"
+   git push origin main
+   If rejected, STOP and inspect the message. Do not force push or overwrite remote work blindly.
+4. On GitHub, verify AWS-DEPLOYMENT.md, Dockerfile and src/lib/faq-answer.server.ts are at the repository root/correct paths, not inside an extra extracted folder.
+5. Publish the current Lovable project before rebuilding Lightsail. Follow AWS-DEPLOYMENT.md, sections 2 through 5. Keep the existing domain unchanged until the checks pass.
+
+Secrets:
+The included .env contains only public connection configuration needed by the build. Never add FAQ_PROXY_SECRET, LOVABLE_API_KEY, database passwords, or a private runtime environment file to GitHub. Enter the same FAQ shared secret privately on Lightsail as described in AWS-DEPLOYMENT.md. If you did not retain it, replace it securely in Lovable Project Settings > Secrets, keep your new value privately, and publish again.
+
+Dependencies:
+Use the supplied Dockerfile for Lightsail. For local development, use Node 22.12+ (or Node 24 LTS), install dependencies, and run npm run dev. bun.lock is included for Bun users.
+
+Hosting dependencies and remaining checks:
+Staff accounts and saved website content stay in Lovable Cloud. The assistant and uploaded files depend on the published https://happyhaven.lovable.app service. Media pointers are included; the large hosted video/photos/PDFs are not bundled as raw downloads. This source package does not export live database rows or accounts.
+All five assistant/public-content regression tests passed, and the current source typecheck passed before delivery. Real staff saves and uploaded-file delivery on AWS must be checked after you deploy. Newsletter welcome emails still await sender-domain setup. Video captions still await a transcript. HTTPS and the final domain switch remain separate steps.
+Use the static IP actually attached to your instance if it differs from 56.228.19.114.

@@ -180,6 +180,13 @@ export type Database = {
     }
     Functions: {
       add_editor: { Args: { _email: string }; Returns: undefined }
+      get_public_site_content: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          key: string
+          value: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

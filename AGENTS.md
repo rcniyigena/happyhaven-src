@@ -15,3 +15,4 @@
 
 - Editable site content comes from Lovable Cloud (site_content, services, gallery_photos, herald_issues) via `useSite()` in src/lib/site.ts, falling back to built-in defaults (src/lib/content.ts, programs.ts, media.ts) so static/self-hosted copies still render; add new editable text as a field in CONTENT_FIELDS rather than hard-coding it.
 - Staff edit at /admin; only users with an admin or editor row in user_roles can write (RLS via is_editor). The bucket is private because public buckets are blocked, so uploads are served through the /media/* server route.
+- Self-hosted copies read public content via get_public_site_content and public table projections; private uploads relay through the published /media/* route. The signed FAQ relay accepts only bounded conversation messages for the fixed site assistant, never caller-selected gateway models or options, because workspace inference belongs to this site's interface.

@@ -36,6 +36,13 @@
       "when": 1796983689121,
       "tag": "0004_tighten_site_content_and_media_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797440533138,
+      "tag": "0005_public_site_content_for_self_hosting",
+      "breakpoints": true
     }
   ]
 }

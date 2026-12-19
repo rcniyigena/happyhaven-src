@@ -2,7 +2,7 @@
 
 # Happy Haven — full site (pages, welcome video, newsletter sign-up, AI assistant).
 # Build:  docker build -t happyhaven .
-# Run:    docker run -p 8080:8080 -e LOVABLE_API_KEY=... happyhaven
+# Run:    docker run -p 80:8080 --env-file "$HOME/happyhaven-runtime.env" happyhaven
 
 FROM node:22-alpine AS build
 WORKDIR /app

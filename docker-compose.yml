@@ -9,6 +9,8 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # Needed for the AI assistant only. Without it the chat shows a "call us" note.
-      LOVABLE_API_KEY: ${LOVABLE_API_KEY:-}
+      # Only the fixed Happy Haven FAQ assistant uses this signed connection.
+      FAQ_PROXY_URL: https://happyhaven.lovable.app/api/public/faq
+      FAQ_PROXY_SECRET: ${FAQ_PROXY_SECRET:?Set the shared FAQ secret in a private environment file}
+      SITE_MEDIA_ORIGIN: https://happyhaven.lovable.app
     restart: unless-stopped
